@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP OLIVER - تسجيل الدخول</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #fff;
+        }
+
+        .login-container {
+            background: #111;
+            border-radius: 24px;
+            padding: 45px 35px;
+            max-width: 420px;
+            width: 90%;
+            border: 2px solid rgba(124, 58, 237, 0.3);
+            text-align: center;
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.1);
+            animation: borderGlow 3s infinite;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% {
+                border-color: rgba(124, 58, 237, 0.3);
+                box-shadow: 0 0 30px rgba(124, 58, 237, 0.2);
+            }
+            50% {
+                border-color: rgba(124, 58, 237, 0.8);
+                box-shadow: 0 0 60px rgba(124, 58, 237, 0.4);
+            }
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(124, 58, 237, 0.5);
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0 5px;
+        }
+
+        .subtitle {
+            color: #999;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            margin-bottom: 15px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+            text-align: center;
+            direction: ltr;
+        }
+
+        input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: #7c3aed;
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-login:hover {
+            background: #6d28d9;
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.4);
+        }
+
+        .message {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .success {
+            color: #4ade80;
+        }
+
+        .footer {
+            color: #666;
+            font-size: 11px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="logo">◆</div>
+        <div class="title">VIP OLIVER</div>
+        <div class="subtitle">تسجيل الدخول بالمفتاح</div>
+
+        <input type="text" id="keyInput" placeholder="أدخل مفتاح الدخول (مثال: VIP-OLIVER-XXXXX)" dir="ltr">
+        <button class="btn-login" onclick="loginWithKey()">دخول</button>
+
+        <div id="message" class="message"></div>
+        <div class="footer">🔒 نظام آمن • جميع الحقوق محفوظة</div>
+    </div>
+
+    <script>
+        // =============================================
+        // إعدادات Firebase
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBgq0lS8scjyP3ioLh28fJwqul98U8lutw",
+            authDomain: "admin-eb3cf.firebaseapp.com",
+            databaseURL: "https://admin-eb3cf-default-rtdb.firebaseio.com",
+            projectId: "admin-eb3cf",
+            storageBucket: "admin-eb3cf.firebasestorage.app",
+            messagingSenderId: "1002961468557",
+            appId: "1:1002961468557:web:a441950fe1e1d67bef76c4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // =============================================
+        // دالة تسجيل الدخول
+        // =============================================
+        async function loginWithKey() {
+            const keyInput = document.getElementById('keyInput');
+            const messageDiv = document.getElementById('message');
+            const key = keyInput.value.trim();
+
+            messageDiv.textContent = '';
+            messageDiv.className = 'message';
+
+            if (!key) {
+                messageDiv.textContent = '⚠️ الرجاء إدخال المفتاح.';
+                messageDiv.classList.add('error');
+                return;
+            }
+
+            try {
+                const snapshot = await db.ref('users').orderByChild('token').equalTo(key).once('value');
+
+                if (!snapshot.exists()) {
+                    messageDiv.textContent = '❌ المفتاح غير صحيح أو غير موجود.';
+                    messageDiv.classList.add('error');
+                    return;
+                }
+
+                let userData = null;
+                let userId = null;
+                snapshot.forEach(child => {
+                    userData = child.val();
+                    userId = child.key;
+                });
+
+                if (userData.status === false) {
+                    messageDiv.textContent = '⛔ هذا المفتاح معطل (غير نشط).';
+                    messageDiv.classList.add('error');
+                    return;
+                }
+
+                if (userData.validity) {
+                    const createdAt = userData.createdAt || Date.now();
+                    const validityDays = parseInt(userData.validity) || 0;
+                    const expiryDate = new Date(createdAt);
+                    expiryDate.setDate(expiryDate.getDate() + validityDays);
+
+                    if (expiryDate < new Date()) {
+                        messageDiv.textContent = '⏰ انتهت صلاحية المفتاح. يرجى تجديد الاشتراك.';
+                        messageDiv.classList.add('error');
+                        return;
+                    }
+                }
+
+                // ---- تسجيل الدخول ناجح ----
+                userData.userId = userId;
+                userData.key = key;
+                userData.loginTime = new Date().toISOString();
+
+                localStorage.setItem('currentUser', JSON.stringify(userData));
+
+                messageDiv.textContent = '✅ تم تسجيل الدخول بنجاح! جاري التحويل...';
+                messageDiv.classList.add('success');
+
+                // تعديل الرابط وهمياً ليحتوي على كلمة dashboard ليتعرف عليه الـ APK فوراً قبل الانتقال للرابط التالي
+                window.history.replaceState(null, '', '/dashboard');
+
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1200);
+
+            } catch (error) {
+                console.error('خطأ في تسجيل الدخول:', error);
+                messageDiv.textContent = '⚠️ حدث خطأ في الخادم. حاول مرة أخرى.';
+                messageDiv.classList.add('error');
+            }
+        }
+
+        document.getElementById('keyInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') loginWithKey();
+        });
+
+        // إذا كان المستخدم مسجلاً بالفعل، يتم تعديل مسار النطاق تلقائياً لتفادي قفل الزر
+        const saved = localStorage.getItem('currentUser');
+        if (saved) {
+            try {
+                const user = JSON.parse(saved);
+                window.history.replaceState(null, '', '/dashboard');
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 500);
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
